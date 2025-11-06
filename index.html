@@ -1,0 +1,722 @@
+<!doctype doctype>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jadwal Pengawasan CCTV Tambang</title>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      height: 100%;
+    }
+    html {
+      height: 100%;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #334155; /* surface_color */
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #64748b;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+</head>
+<body class="bg-gradient-to-br from-slate-800 to-slate-900 text-white font-sans">
+  <div class="min-h-full p-6">
+    
+    <!-- Header -->
+    <div class="bg-gradient-to-r from-orange-600 to-orange-700 rounded-xl shadow-2xl p-6 mb-6">
+      <h1 id="mainTitle" class="text-3xl font-bold mb-2">Jadwal Pengawasan CCTV Tambang</h1>
+      <p id="subtitle" class="text-orange-100 text-lg">Sistem Monitoring Harian</p>
+    </div>
+
+    <!-- Info Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <div class="bg-slate-700 rounded-lg p-4 shadow-lg">
+        <div class="text-slate-300 text-sm mb-1">🕒 Waktu Kerja</div>
+        <div class="text-xl font-bold">08.00 - 17.00</div>
+        <div class="text-slate-400 text-sm mt-1">Istirahat: 12.00 - 13.00</div>
+      </div>
+      <div class="bg-slate-700 rounded-lg p-4 shadow-lg">
+        <div class="text-slate-300 text-sm mb-1">📍 Area Pengawasan</div>
+        <div class="text-lg font-semibold">Semua Pit & Area Kerja</div>
+        <div class="text-slate-400 text-sm mt-1">N/C, South, Wara, ROM, Mitra</div>
+      </div>
+      <div class="bg-slate-700 rounded-lg p-4 shadow-lg">
+        <div class="text-slate-300 text-sm mb-1">📊 Status Hari Ini</div>
+        <div id="todayStats" class="text-xl font-bold">0 / 45 Selesai</div>
+        <div class="text-slate-400 text-sm mt-1">Patroli terjadwal</div>
+      </div>
+    </div>
+
+    <!-- Main Action Buttons -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+      <button id="btnSchedule" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-6 rounded-lg shadow-lg transition-all transform hover:scale-105">
+        <div class="text-2xl mb-1">📅</div>
+        <div>Jadwal Patroli Hari Ini</div>
+      </button>
+      <button id="btnGuidelines" class="bg-green-600 hover:bg-green-700 text-white font-bold py-4 px-6 rounded-lg shadow-lg transition-all transform hover:scale-105">
+        <div class="text-2xl mb-1">📋</div>
+        <div>Database Panduan</div>
+      </button>
+      <button id="btnFindings" class="bg-orange-600 hover:bg-orange-700 text-white font-bold py-4 px-6 rounded-lg shadow-lg transition-all transform hover:scale-105">
+        <div class="text-2xl mb-1">⚠️</div>
+        <div>Input Temuan</div>
+      </button>
+    </div>
+
+    <!-- Content Area -->
+    <div id="contentArea" class="bg-slate-700 rounded-xl shadow-2xl p-6">
+      <div class="text-center py-12">
+        <div class="text-6xl mb-4">🎯</div>
+        <h2 class="text-2xl font-bold mb-3">Selamat Datang di Sistem Pengawasan CCTV</h2>
+        <p class="text-slate-300 mb-6">Pilih salah satu tombol di atas untuk memulai</p>
+        <div class="bg-slate-800 rounded-lg p-6 max-w-2xl mx-auto text-left">
+          <h3 class="font-bold text-lg mb-3 text-orange-400">🎯 Tujuan Sistem:</h3>
+          <ul class="space-y-2 text-slate-300">
+            <li>✓ Memastikan semua area kerja tambang terpantau sesuai jadwal patroli</li>
+            <li>✓ Mengidentifikasi kondisi tidak aman (unsafe condition)</li>
+            <li>✓ Mengidentifikasi tindakan tidak aman (unsafe act)</li>
+            <li>✓ Mengacu pada panduan teknis (TS) sesuai area yang diawasi</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal for Schedule (UPGRADED) -->
+  <div id="scheduleModal" class="hidden fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 z-50">
+    <div class="bg-slate-800 rounded-xl shadow-2xl max-w-5xl w-full max-h-[90vh] flex flex-col">
+      <div class="bg-gradient-to-r from-blue-600 to-blue-700 p-6 rounded-t-xl">
+        <h2 class="text-2xl font-bold">📅 Jadwal Patroli Pengawasan Hari Ini</h2>
+        <p class="text-blue-100 mt-1" id="currentDate"></p>
+      </div>
+      <div class="p-6 overflow-y-auto max-h-[calc(90vh-160px)]">
+        <div id="scheduleList" class="space-y-4">
+          <!-- Jadwal akan dirender di sini oleh JS -->
+        </div>
+      </div>
+      <div class="p-6 border-t border-slate-700">
+        <button id="closeSchedule" class="bg-slate-600 hover:bg-slate-700 text-white font-bold py-2 px-6 rounded-lg w-full">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal for Guidelines -->
+  <div id="guidelinesModal" class="hidden fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 z-50">
+    <div class="bg-slate-800 rounded-xl shadow-2xl max-w-6xl w-full max-h-[90vh] flex flex-col">
+      <div class="bg-gradient-to-r from-green-600 to-green-700 p-6 rounded-t-xl">
+        <h2 class="text-2xl font-bold">📋 Database Panduan Teknis & Model Temuan</h2>
+      </div>
+      
+      <!-- Search and Filter Controls -->
+      <div class="p-6 border-b border-slate-700">
+        <div class="flex flex-col md:flex-row gap-4">
+          <div class="flex-grow">
+            <label for="searchGuideline" class="block text-sm font-semibold mb-2 text-slate-300">Cari Temuan (Kata Kunci, WIN, dll)</label>
+            <input type="search" id="searchGuideline" placeholder="Contoh: menyalip, jarak, bundwall, PTAI.BP.010..." class="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-green-500">
+          </div>
+          <div class="md:w-1/3">
+            <label for="filterGuidelineCategory" class="block text-sm font-semibold mb-2 text-slate-300">Filter Kategori</label>
+            <select id="filterGuidelineCategory" class="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-green-500">
+              <!-- Options will be populated by JS -->
+            </select>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Dynamic Results Area -->
+      <div id="guidelineResults" class="p-6 space-y-4 overflow-y-auto flex-1">
+        <!-- Guidelines will be rendered here by JS -->
+      </div>
+      
+      <div class="p-6 border-t border-slate-700">
+        <button id="closeGuidelines" class="bg-slate-600 hover:bg-slate-700 text-white font-bold py-2 px-6 rounded-lg w-full">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal for Findings Input -->
+  <div id="findingsModal" class="hidden fixed inset-0 bg-black bg-opacity-75 flex items-center justify-center p-4 z-50">
+    <div class="bg-slate-800 rounded-xl shadow-2xl max-w-2xl w-full">
+      <div class="bg-gradient-to-r from-orange-600 to-orange-700 p-6 rounded-t-xl">
+        <h2 class="text-2xl font-bold">⚠️ Input Temuan CCTV</h2>
+      </div>
+      <form id="findingsForm" class="p-6 space-y-4">
+        <div>
+          <label for="findingTime" class="block text-sm font-semibold mb-2">Waktu Temuan</label>
+          <input type="time" id="findingTime" required class="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-orange-500">
+        </div>
+        <div>
+          <label for="findingPit" class="block text-sm font-semibold mb-2">Area / Pit</label>
+          <select id="findingPit" required class="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-orange-500">
+            <option value="">Pilih Area / Pit</option>
+            <option value="Pit N/C">Pit N/C</option>
+            <option value="Pit South">Pit South</option>
+            <option value="Pit Wara">Pit Wara</option>
+            <option value="Semua Pit">Semua Pit</option>
+            <option value="Lain-lain">Lain-lain</option>
+          </select>
+        </div>
+        <div>
+          <label for="findingArea" class="block text-sm font-semibold mb-2">Fokus Observasi</label>
+          <select id="findingArea" required class="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-orange-500">
+            <option value="">Pilih Fokus Observasi</option>
+            <option value="Jalan Angkut">Jalan Angkut</option>
+            <option value="Front & Disposal">Front & Disposal</option>
+            <option value="ROM">ROM</option>
+            <option value="Spot Check Mitra">Spot Check Mitra</option>
+            <option value="Area Batubara">Area Batubara</option>
+            <option value="Lain-lain">Lain-lain</option>
+          </select>
+        </div>
+        <div>
+          <label for="findingType" class="block text-sm font-semibold mb-2">Jenis Temuan</label>
+          <select id="findingType" required class="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-orange-500">
+            <option value="">Pilih Jenis</option>
+            <option value="Unsafe Condition">Unsafe Condition (Kondisi Tidak Aman)</option>
+            <option value="Unsafe Act">Unsafe Act (Tindakan Tidak Aman)</option>
+          </select>
+        </div>
+        <div>
+          <label for="findingDescription" class="block text-sm font-semibold mb-2">Deskripsi Temuan</label>
+          <textarea id="findingDescription" required rows="4" class="w-full bg-slate-700 border border-slate-600 rounded-lg px-4 py-2 text-white focus:outline-none focus:ring-2 focus:ring-orange-500" placeholder="Jelaskan temuan secara detail..."></textarea>
+        </div>
+        <div class="flex gap-3 pt-4">
+          <button type="submit" id="submitFinding" class="flex-1 bg-orange-600 hover:bg-orange-700 text-white font-bold py-3 px-6 rounded-lg transition-colors">Simpan Temuan</button>
+          <button type="button" id="closeFindingsModal" class="flex-1 bg-slate-600 hover:bg-slate-700 text-white font-bold py-3 px-6 rounded-lg transition-colors">Batal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const defaultConfig = {
+      main_title: "Jadwal Pengawasan CCTV Tambang",
+      subtitle: "Sistem Monitoring Harian",
+      background_color: "#1e293b",
+      surface_color: "#334155",
+      text_color: "#ffffff",
+      primary_action_color: "#ea580c",
+      secondary_action_color: "#2563eb"
+    };
+
+    let config = { ...defaultConfig };
+    let monitoringData = []; // Data dari SDK (temuan dan item yg selesai)
+
+    // =================================================================
+    // DATA JADWAL PATROLI BARU (dari CSV)
+    // =================================================================
+    const patrolScheduleData = [
+      { "id": "8f243633-49e8-40f4-86d8-be02e0858522", "JamMulai": "08:00", "JamSelesai": "08:15", "FokusPatroli": "Jalan Angkut", "AreaPit": "Pit South", "PoinPemeriksaanKritis": "Debu, Jarak Aman, Median, Kondisi Jalan" },
+      { "id": "474034a9-9f3e-4965-97a1-1c00eddaa101", "JamMulai": "08:15", "JamSelesai": "08:30", "FokusPatroli": "Front & Disposal", "AreaPit": "Pit N/C, South, Wara", "PoinPemeriksaanKritis": "Bundwall, Windrow, Antrian Hauler, Prosedur" },
+      { "id": "ac75a333-4507-46fb-847b-e2dc8266c762", "JamMulai": "08:30", "JamSelesai": "08:40", "FokusPatroli": "ROM", "AreaPit": "Pit N/C, South", "PoinPemeriksaanKritis": "Sponcomb, Kontaminasi" },
+      { "id": "b85132fe-7dec-42d2-88af-a33bedb24844", "JamMulai": "08:40", "JamSelesai": "08:55", "FokusPatroli": "Spot Check Mitra", "AreaPit": "Semua Pit", "PoinPemeriksaanKritis": "Cek visual PPA, BUMA, SIS (Debu, Drainase)" },
+      { "id": "c2d187a8-e686-461f-a57e-34033230a112", "JamMulai": "08:55", "JamSelesai": "09:00", "FokusPatroli": "Dokumentasi", "AreaPit": "-", "PoinPemeriksaanKritis": "Catat temuan, siapkan siklus baru" },
+      { "id": "673238b4-06c8-4b71-8c46-f91b7d3077e6", "JamMulai": "09:00", "JamSelesai": "09:15", "FokusPatroli": "Jalan Angkut", "AreaPit": "Pit N/C, Wara", "PoinPemeriksaanKritis": "Debu, Jarak Aman, Median, Kondisi Jalan" },
+      { "id": "3122c83c-621f-410a-9d9e-13c54c00037a", "JamMulai": "09:15", "JamSelesai": "09:30", "FokusPatroli": "Front & Disposal", "AreaPit": "Pit N/C, South, Wara", "PoinPemeriksaanKritis": "Bundwall, Windrow, Antrian Hauler, Prosedur" },
+      { "id": "36cd2021-032f-4e01-9a74-d4b9989635b5", "JamMulai": "09:30", "JamSelesai": "09:40", "FokusPatroli": "ROM", "AreaPit": "Pit N/C, South", "PoinPemeriksaanKritis": "Sponcomb, Kontaminasi" },
+      { "id": "ed76c1d0-b715-41e3-a55e-26a97120664e", "JamMulai": "09:40", "JamSelesai": "09:55", "FokusPatroli": "Spot Check Mitra", "AreaPit": "Semua Pit", "PoinPemeriksaanKritis": "Cek visual PPA, BUMA, SIS (Debu, Drainase)" },
+      { "id": "5e1f03a6-8e5c-4b52-9706-e3d11b33b216", "JamMulai": "09:55", "JamSelesai": "10:00", "FokusPatroli": "Dokumentasi", "AreaPit": "-", "PoinPemeriksaanKritis": "Catat temuan, siapkan siklus baru" },
+      { "id": "9b124a35-0e54-4c4c-8b8e-176c4a5c6c64", "JamMulai": "10:00", "JamSelesai": "10:15", "FokusPatroli": "Jalan Angkut", "AreaPit": "Pit N/C, South, Wara", "PoinPemeriksaanKritis": "Debu, Jarak Aman, Median, Kondisi Jalan" },
+      { "id": "0f63b4f6-8254-469b-8324-77e8a93910c6", "JamMulai": "10:15", "JamSelesai": "10:30", "FokusPatroli": "Front & Disposal", "AreaPit": "Pit N/C, South, Wara", "PoinPemeriksaanKritis": "Bundwall, Windrow, Antrian Hauler, Prosedur" },
+      { "id": "ea7a233b-7f1f-4b5c-a567-4d7a8581f44d", "JamMulai": "10:30", "JamSelesai": "10:40", "FokusPatroli": "ROM", "AreaPit": "Pit N/C, South", "PoinPemeriksaanKritis": "Sponcomb, Kontaminasi" },
+      { "id": "4b6c3d5e-1717-436f-871d-5b3a4a8c9b2d", "JamMulai": "10:40", "JamSelesai": "10:55", "FokusPatroli": "Spot Check Mitra", "AreaPit": "Semua Pit", "PoinPemeriksaanKritis": "Cek visual PPA, BUMA, SIS (Debu, Drainase)" },
+      { "id": "1d8b1e4f-0111-477a-a66f-11b22e1a3c74", "JamMulai": "10:55", "JamSelesai": "11:00", "FokusPatroli": "Dokumentasi", "AreaPit": "-", "PoinPemeriksaanKritis": "Catat temuan, siapkan siklus baru" },
+      { "id": "d7c4a1b0-9e4f-4a3a-8b8b-3e5d3e7b1a2a", "JamMulai": "11:00", "JamSelesai": "11:15", "FokusPatroli": "Jalan Angkut", "AreaPit": "Pit N/C, South, Wara", "PoinPemeriksaanKritis": "Debu, Jarak Aman, Median, Kondisi Jalan" },
+      { "id": "f5d0f5c1-8d5c-4a1d-8f8d-4e8a3b2a1c7c", "JamMulai": "11:15", "JamSelesai": "11:30", "FokusPatroli": "Front & Disposal", "AreaPit": "Pit N/C, South, Wara", "PoinPemeriksaanKritis": "Bundwall, Windrow, Antrian Hauler, Prosedur" },
+      { "id": "a3b2b1a0-7c6d-4c3a-a8b8-8d4e5a3b2a1c", "JamMulai": "11:30", "JamSelesai": "11:40", "FokusPatroli": "ROM", "AreaPit": "Pit N/C, South", "PoinPemeriksaanKritis": "Sponcomb, Kontaminasi" },
+      { "id": "e3bc6ffe-c6c7-4056-9fa7-1ca86d887c0c", "JamMulai": "11:40", "JamSelesai": "11:55", "FokusPatroli": "Spot Check Mitra", "AreaPit": "Semua Pit", "PoinPemeriksaanKritis": "Cek visual PPA, BUMA, SIS (Debu, Drainase)" },
+      { "id": "697802a0-8404-41ae-9ef0-fc1799b8a39f", "JamMulai": "11:55", "JamSelesai": "12:00", "FokusPatroli": "Dokumentasi", "AreaPit": "-", "PoinPemeriksaanKritis": "Catat temuan, siapkan siklus baru" },
+      { "id": "a1b2c3d4-0001-4000-8000-000000000001", "JamMulai": "13:00", "JamSelesai": "13:15", "FokusPatroli": "Jalan Angkut", "AreaPit": "Pit N/C, South, Wara", "PoinPemeriksaanKritis": "Debu, Jarak Aman, Median, Kondisi Jalan" },
+      { "id": "a1b2c3d4-0001-4000-8000-000000000002", "JamMulai": "13:15", "JamSelesai": "13:30", "FokusPatroli": "Front & Disposal", "AreaPit": "Pit N/C, South, Wara", "PoinPemeriksaanKritis": "Bundwall, Windrow, Antrian Hauler, Prosedur" },
+      { "id": "a1b2c3d4-0001-4000-8000-000000000003", "JamMulai": "13:30", "JamSelesai": "13:40", "FokusPatroli": "ROM", "AreaPit": "Pit N/C, South", "PoinPemeriksaanKritis": "Sponcomb, Kontaminasi" },
+      { "id": "a1b2c3d4-0001-4000-8000-000000000004", "JamMulai": "13:40", "JamSelesai": "13:55", "FokusPatroli": "Spot Check Mitra", "AreaPit": "Semua Pit", "PoinPemeriksaanKritis": "Cek visual PPA, BUMA, SIS (Debu, Drainase)" },
+      { "id": "a1b2c3d4-0001-4000-8000-000000000005", "JamMulai": "13:55", "JamSelesai": "14:00", "FokusPatroli": "Dokumentasi", "AreaPit": "-", "PoinPemeriksaanKritis": "Catat temuan, siapkan siklus baru" },
+      { "id": "a1b2c3d4-0002-4000-8000-000000000001", "JamMulai": "14:00", "JamSelesai": "14:15", "FokusPatroli": "Jalan Angkut", "AreaPit": "Pit N/C, South, Wara", "PoinPemeriksaanKritis": "Debu, Jarak Aman, Median, Kondisi Jalan" },
+      { "id": "a1b2c3d4-0002-4000-8000-000000000002", "JamMulai": "14:15", "JamSelesai": "14:30", "FokusPatroli": "Front & Disposal", "AreaPit": "Pit N/C, South, Wara", "PoinPemeriksaanKritis": "Bundwall, Windrow, Antrian Hauler, Prosedur" },
+      { "id": "a1b2c3d4-0002-4000-8000-000000000003", "JamMulai": "14:30", "JamSelesai": "14:40", "FokusPatroli": "ROM", "AreaPit": "Pit N/C, South", "PoinPemeriksaanKritis": "Sponcomb, Kontaminasi" },
+      { "id": "a1b2c3d4-0002-4000-8000-000000000004", "JamMulai": "14:40", "JamSelesai": "14:55", "FokusPatroli": "Spot Check Mitra", "AreaPit": "Semua Pit", "PoinPemeriksaanKritis": "Cek visual PPA, BUMA, SIS (Debu, Drainase)" },
+      { "id": "a1b2c3d4-0002-4000-8000-000000000005", "JamMulai": "14:55", "JamSelesai": "15:00", "FokusPatroli": "Dokumentasi", "AreaPit": "-", "PoinPemeriksaanKritis": "Catat temuan, siapkan siklus baru" },
+      { "id": "a1b2c3d4-0003-4000-8000-000000000001", "JamMulai": "15:00", "JamSelesai": "15:15", "FokusPatroli": "Jalan Angkut", "AreaPit": "Pit N/C, South, Wara", "PoinPemeriksaanKritis": "Debu, Jarak Aman, Median, Kondisi Jalan" },
+      { "id": "a1b2c3d4-0003-4000-8000-000000000002", "JamMulai": "15:15", "JamSelesai": "15:30", "FokusPatroli": "Front & Disposal", "AreaPit": "Pit N/C, South, Wara", "PoinPemeriksaanKritis": "Bundwall, Windrow, Antrian Hauler, Prosedur" },
+      { "id": "a1b2c3d4-0003-4000-8000-000000000003", "JamMulai": "15:30", "JamSelesai": "15:40", "FokusPatroli": "ROM", "AreaPit": "Pit N/C, South", "PoinPemeriksaanKritis": "Sponcomb, Kontaminasi" },
+      { "id": "a1b2c3d4-0003-4000-8000-000000000004", "JamMulai": "15:40", "JamSelesai": "15:55", "FokusPatroli": "Spot Check Mitra", "AreaPit": "Semua Pit", "PoinPemeriksaanKritis": "Cek visual PPA, BUMA, SIS (Debu, Drainase)" },
+      { "id": "a1b2c3d4-0003-4000-8000-000000000005", "JamMulai": "15:55", "JamSelesai": "16:00", "FokusPatroli": "Dokumentasi", "AreaPit": "-", "PoinPemeriksaanKritis": "Catat temuan, siapkan siklus baru" },
+      { "id": "a1b2c3d4-0004-4000-8000-000000000001", "JamMulai": "16:00", "JamSelesai": "16:15", "FokusPatroli": "Jalan Angkut", "AreaPit": "Pit N/C, South, Wara", "PoinPemeriksaanKritis": "Debu, Jarak Aman, Median, Kondisi Jalan" },
+      { "id": "a1b2c3d4-0004-4000-8000-000000000002", "JamMulai": "16:15", "JamSelesai": "16:30", "FokusPatroli": "Front & Disposal", "AreaPit": "Pit N/C, South, Wara", "PoinPemeriksaanKritis": "Bundwall, Windrow, Antrian Hauler, Prosedur" },
+      { "id": "a1b2c3d4-0004-4000-8000-000000000003", "JamMulai": "16:30", "JamSelesai": "16:40", "FokusPatroli": "ROM", "AreaPit": "Pit N/C, South", "PoinPemeriksaanKritis": "Sponcomb, Kontaminasi" },
+      { "id": "a1b2c3d4-0004-4000-8000-000000000004", "JamMulai": "16:40", "JamSelesai": "16:55", "FokusPatroli": "Spot Check Mitra", "AreaPit": "Semua Pit", "PoinPemeriksaanKritis": "Cek visual PPA, BUMA, SIS (Debu, Drainase)" },
+      { "id": "a1b2c3d4-0004-4000-8000-000000000005", "JamMulai": "16:55", "JamSelesai": "17:00", "FokusPatroli": "Dokumentasi", "AreaPit": "-", "PoinPemeriksaanKritis": "Catat temuan, siapkan siklus baru" },
+    ];
+    
+    // =================================================================
+    // DATA PANDUAN (dari CSV sebelumnya)
+    // =================================================================
+    // Data di-hardcode untuk menghindari error fetch() di environment preview
+    let guidelineData = [
+      { "model": "Unit melakukan menyalip (overtake) di area terlarang seperti tikungan, tanjakan, turunan, atau persimpangan.", "kategori": "Pelanggaran Prosedur Menyalip", "area": "Jalan Hauling", "mitigasi": "Identifikasi unit, laporkan segera ke Pengawas Lapangan untuk intervensi dan teguran langsung melalui radio.", "risiko": "C", "kategoriBaru": "PERILAKU OPERASIONAL", "sumberReferensi": "PTAI.BP.010 -", "win": "Buku Panduan Traffic Rules Tambang" },
+      { "model": "Jarak iring antar unit terlihat terlalu dekat (kurang dari 40m di jalan datar atau 80m di turunan).", "kategori": "Pelanggaran Jarak Aman", "area": "Jalan Hauling", "mitigasi": "Laporkan ke Pengawas agar memberikan instruksi via radio kepada operator untuk menjaga jarak aman.", "risiko": "H", "kategoriBaru": "PERILAKU OPERASIONAL", "sumberReferensi": "PTAI.BP.010 -", "win": "Buku Panduan Traffic Rules Tambang" },
+      { "model": "Unit Hauler kosong tidak memberikan prioritas kepada unit Hauler bermuatan di persimpangan atau jalur sempit.", "kategori": "Pelanggaran Prioritas Jalan", "area": "Jalan Hauling", "mitigasi": "Informasikan Pengawas untuk menegur operator dan mengingatkan kembali aturan prioritas jalan.", "risiko": "H", "kategoriBaru": "PERILAKU OPERASIONAL", "sumberReferensi": "PTAI.BP.010 -", "win": "Buku Panduan Traffic Rules Tambang" },
+      { "model": "Unit menyalip Water Truck saat sprayer masih dalam kondisi menyala.", "kategori": "Pelanggaran Prosedur Menyalip", "area": "Jalan Hauling", "mitigasi": "Tegur kedua operator via radio. Ingatkan operator Hauler untuk menunggu WT selesai menyiram atau sprayer dimatikan.", "risiko": "H", "kategoriBaru": "PERILAKU OPERASIONAL", "sumberReferensi": "PTAI.BP.010 -", "win": "Buku Panduan Traffic Rules Tambang" },
+      { "model": "Tidak ada bundwall/stopper saat hauler mundur untuk top loading.", "kategori": "Posisi Unit & Jarak Aman", "area": "Area Front (Metode Top Loading)", "mitigasi": "Hentikan aktivitas. Instruksikan operator loader untuk membuat bundwall pengaman sebelum melanjutkan.", "risiko": "C", "kategoriBaru": "PELANGGARAN PROSEDUR K3", "sumberReferensi": "Win-Ai-Pro-03-004", "win": "Penggalian dan Pemuatan Overburden Metode Top Loading" },
+      { "model": "Alat loading (Excavator/Shovel) beroperasi di atas pijakan yang tidak stabil (amblas/miring).", "kategori": "Kondisi Area Kerja", "area": "Titik Pijakan Alat Loading di Front", "mitigasi": "Hentikan operasi. Panggil unit support (Dozer) untuk segera meratakan dan memadatkan area pijakan.", "risiko": "C", "kategoriBaru": "PELANGGARAN PROSEDUR K3", "sumberReferensi": "Win-AI-Pro-03-001", "win": "Penggalian dan Pemuatan Overburden Metode Bench Loading" },
+      { "model": "Operator terlihat menemukan blackstone saat menggali, namun tidak memisahkannya dan mencampurnya kembali dengan batubara produk.", "kategori": "Manajemen Kualitas & Kontaminasi", "area": "Area Batubara", "mitigasi": "Segera laporkan ke Pengawas untuk menghentikan loading dan menginstruksikan operator agar memisahkan blackstone yang terlihat.", "risiko": "H", "kategoriBaru": "MANAJEMEN KUALITAS", "sumberReferensi": "WIN-AI-PRO-08-015", "win": "Metode Penanganan Batubara Terindikasi dan Terdapat Blackstone di PIT" },
+      { "model": "Ujung area penimbunan (crest) tidak dilengkapi windrow/tanggul pengaman.", "kategori": "Kelengkapan Keselamatan Area", "area": "Area Disposal", "mitigasi": "STOP AKTIVITAS DUMPING. Informasikan Pengawas untuk segera membuat windrow sesuai standar (min. 1/3 ban).", "risiko": "C", "kategoriBaru": "PELANGGARAN PROSEDUR K3", "sumberReferensi": "WIN-AI-PRO-03-010", "win": "Pembuatan Tanggul Pengaman (Windrow) di Area Disposal" },
+      { "model": "Hauler mundur dan melakukan dumping terlalu dekat dengan crest (ujung disposal).", "kategori": "Posisi Unit & Jarak Aman", "area": "Area Disposal", "mitigasi": "Intervensi via radio. Minta operator memajukan unit dan menjaga jarak aman. Laporkan ke Pengawas.", "risiko": "C", "kategoriBaru": "PERILAKU OPERASIONAL", "sumberReferensi": "WIN-AI-PRO-03-006", "win": "Penimbunan dan Perataan Material Overburden di Disposal" },
+      { "model": "Proses penimbunan untuk pembuatan jalan di atas batubara menutup seluruh badan jalan dan mengganggu kegiatan produksi.", "kategori": "Manajemen Area Kerja", "area": "Jalan Tambang di Atas Lapisan Batubara", "mitigasi": "Informasikan Pengawas agar pekerjaan dilakukan pada separuh badan jalan terlebih dahulu sesuai prosedur untuk menjaga kelancaran lalu lintas.", "risiko": "M", "kategoriBaru": "MANAJEMEN KUALITAS", "sumberReferensi": "WIN-AI-PRO-08-017", "win": "Penimbunan Jalan di Batubara Menggunakan Material Overburden" },
+      { "model": "Terdapat genangan air di badan jalan hauling yang dapat membahayakan unit dan merusak jalan.", "kategori": "Kondisi Jalan & Lingkungan", "area": "Jalan Hauling", "mitigasi": "Laporkan ke Pengawas untuk penjadwalan perbaikan oleh tim road maintenance (Grader/Compactor).", "risiko": "M", "kategoriBaru": "PELANGGARAN PROSEDUR K3", "sumberReferensi": "PTAI.BP.010 -", "win": "Buku Panduan Traffic Rules Tambang" },
+      { "model": "Debu tebal di jalan hauling mengurangi visibilitas (jarak pandang) operator secara signifikan.", "kategori": "Kondisi Jalan & Lingkungan", "area": "Jalan Hauling", "mitigasi": "Segera minta Pengawas mengirimkan Water Truck untuk melakukan penyiraman di lokasi tersebut.", "risiko": "H", "kategoriBaru": "PELANGGARAN PROSEDUR K3", "sumberReferensi": "PTAI.BP.010 -", "win": "Buku Panduan Traffic Rules Tambang" },
+      { "model": "Operator unit support (Dozer, Grader) tidak membunyikan klakson 2 kali sebelum maju atau 3 kali sebelum mundur.", "kategori": "Pelanggaran Prosedur Komunikasi", "area": "Area Kerja (Umum)", "mitigasi": "Laporkan ke Pengawas untuk menegur operator dan mengingatkan kembali standar komunikasi klakson.", "risiko": "H", "kategoriBaru": "PERILAKU OPERASIONAL", "sumberReferensi": "PTAI.BP.010 -", "win": "Buku Panduan Traffic Rules Tambang" },
+      { "model": "Aktivitas pemisahan blackstone dari batubara dilakukan pada shift malam.", "kategori": "Pelanggaran Waktu Kerja Kritis", "area": "Area Batubara", "mitigasi": "STOP PEKERJAAN. Informasikan Pengawas bahwa aktivitas ini hanya diizinkan pada shift siang untuk menjamin kualitas pemisahan.", "risiko": "C", "kategoriBaru": "MANAJEMEN KUALITAS", "sumberReferensi": "WIN-AI-PRO-08-015", "win": "Metode Penanganan Batubara Terindikasi dan Terdapat Blackstone di PIT" },
+      { "model": "Area batubara yang terindikasi blackstone tidak diberi tanda/pita pembatas sebelum dilakukan ekskavasi selektif.", "kategori": "Manajemen Area Kerja", "area": "Area Batubara", "mitigasi": "Informasikan Pengawas untuk menunda pekerjaan hingga area ditandai dengan benar untuk mencegah kesalahan pengambilan batubara.", "risiko": "H", "kategoriBaru": "PELANGGARAN PROSEDUR K3", "sumberReferensi": "WIN-AI-PRO-08-015", "win": "Metode Penanganan Batubara Terindikasi dan Terdapat Blackstone di PIT" }
+    ];
+
+    function getRiskColor(risk) {
+      switch (risk) {
+        case 'C': return 'bg-red-600 text-red-100';
+        case 'H': return 'bg-orange-500 text-orange-100';
+        case 'M': return 'bg-yellow-500 text-yellow-100';
+        default: return 'bg-slate-500 text-slate-100';
+      }
+    }
+    
+    function getCategoryColor(category) {
+        if (!category) return 'bg-gray-500 text-gray-100';
+        switch (category) {
+            case 'PERILAKU OPERASIONAL': return 'bg-blue-600 text-blue-100';
+            case 'MANAJEMEN KUALITAS': return 'bg-green-600 text-green-100';
+            case 'PELANGGARAN PROSEDUR K3': return 'bg-purple-600 text-purple-100';
+            default: return 'bg-gray-500 text-gray-100';
+        }
+    }
+
+    // Fungsi untuk merender Panduan
+    function renderGuidelines() {
+      const resultsContainer = document.getElementById('guidelineResults');
+      const searchTerm = document.getElementById('searchGuideline').value.toLowerCase();
+      const categoryFilter = document.getElementById('filterGuidelineCategory').value;
+
+      const filteredData = guidelineData.filter(item => {
+        const matchesSearch = (
+          item.model.toLowerCase().includes(searchTerm) ||
+          item.mitigasi.toLowerCase().includes(searchTerm) ||
+          item.kategori.toLowerCase().includes(searchTerm) ||
+          item.area.toLowerCase().includes(searchTerm) ||
+          (item.sumberReferensi && item.sumberReferensi.toLowerCase().includes(searchTerm)) ||
+          (item.win && item.win.toLowerCase().includes(searchTerm))
+        );
+        const matchesCategory = (
+          categoryFilter === 'all' ||
+          item.kategoriBaru === categoryFilter
+        );
+        return matchesSearch && matchesCategory;
+      });
+
+      if (filteredData.length === 0) {
+        resultsContainer.innerHTML = `<div class="text-center text-slate-400 py-10">
+          <p class="text-xl font-semibold">Tidak ada temuan ditemukan</p>
+          <p>Coba ubah kata kunci pencarian atau filter kategori Anda.</p>
+        </div>`;
+        return;
+      }
+
+      resultsContainer.innerHTML = filteredData.map(item => `
+        <div class="bg-slate-700 rounded-lg p-5 shadow-lg transition-all hover:bg-slate-600">
+          <div class="mb-3">
+            <span class="inline-block px-3 py-1 text-xs font-bold rounded-full ${getRiskColor(item.risiko)} mr-2">
+              RISIKO: ${item.risiko}
+            </span>
+            <span class="inline-block px-3 py-1 text-xs font-bold rounded-full ${getCategoryColor(item.kategoriBaru)}">
+              ${item.kategoriBaru || 'LAIN-LAIN'}
+            </span>
+          </div>
+          <h4 class="text-lg font-bold text-white mb-2">${item.model}</h4>
+          <div class="text-slate-300 mb-4">
+            <strong class="text-slate-100">Area:</strong> ${item.area} <br>
+            <strong class="text-slate-100">Kategori:</strong> ${item.kategori}
+          </div>
+          <div class="border-t border-b border-slate-600 py-3 my-3 text-xs text-slate-400">
+            <strong class="text-slate-200 block mb-1">📖 Sumber Referensi (WIN):</strong>
+            <span class="font-mono">${item.sumberReferensi || 'N/A'}</span> - 
+            <span class="italic">${item.win || 'N/A'}</span>
+          </div>
+          <div class="bg-slate-800 rounded-md p-4">
+            <strong class="text-green-400 block mb-1">▶️ Tindakan Mitigasi / Pengendalian:</strong>
+            <p class="text-green-200">${item.mitigasi}</p>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function populateCategoryFilter() {
+      const categories = [...new Set(guidelineData.map(item => item.kategoriBaru).filter(Boolean))];
+      const filterSelect = document.getElementById('filterGuidelineCategory');
+      filterSelect.innerHTML = '<option value="all">Semua Kategori</option>';
+      categories.forEach(category => {
+        filterSelect.innerHTML += `<option value="${category}">${category}</option>`;
+      });
+    }
+
+    // =================================================================
+    // FUNGSI JADWAL (Schedule Functions) - DIPERBARUI
+    // =================================================================
+    
+    function renderSchedule() {
+      const scheduleList = document.getElementById('scheduleList');
+      if (!scheduleList) return; // Guard clause
+
+      const today = new Date().toLocaleDateString('id-ID', { 
+        weekday: 'long', 
+        year: 'numeric', 
+        month: 'long', 
+        day: 'numeric' 
+      });
+      document.getElementById('currentDate').textContent = today;
+      
+      const schedule = patrolScheduleData; // Langsung gunakan data patroli
+      const todayDateString = new Date().toISOString().split('T')[0];
+      
+      const completedTasks = new Set(
+        monitoringData
+          .filter(m => m.date === todayDateString && m.status === 'completed' && m.scheduleId)
+          .map(m => m.scheduleId)
+      );
+      
+      const completed = completedTasks.size;
+      const total = schedule.length; // Total dari data patroli
+      
+      document.getElementById('todayStats').textContent = `${completed} / ${total} Selesai`;
+      
+      scheduleList.innerHTML = schedule.map(item => {
+        const isCompleted = completedTasks.has(item.id);
+        const isDocumentation = item.FokusPatroli === 'Dokumentasi';
+        
+        // Format waktu dari HH:mm:ss ke HH:mm jika perlu
+        const jamMulai = item.JamMulai.slice(0, 5);
+        const jamSelesai = item.JamSelesai.slice(0, 5);
+
+        return `
+          <div class="bg-slate-700 rounded-lg p-4 flex flex-col md:flex-row items-start md:items-center justify-between hover:bg-slate-600 transition-colors">
+            <div class="flex-1 mb-4 md:mb-0">
+              <!-- Baris Waktu dan Fokus -->
+              <div class="flex items-center gap-3 mb-3">
+                <span class="text-2xl">${isCompleted ? '✅' : (isDocumentation ? '📝' : '⏰')}</span>
+                <span class="font-bold text-lg text-white">${jamMulai} - ${jamSelesai}</span>
+                <span class="bg-blue-600 px-3 py-1 rounded-full text-sm font-medium">${item.FokusPatroli}</span>
+              </div>
+              
+              <!-- Baris Detail -->
+              <div class="text-slate-300 ml-11 space-y-1">
+                <div>
+                  <strong class="text-slate-100">Area/Pit:</strong> ${item.AreaPit}
+                </div>
+                <div>
+                  <strong class="text-slate-100">Poin Kritis:</strong> ${item.PoinPemeriksaanKritis}
+                </div>
+              </div>
+            </div>
+            
+            <!-- Tombol Aksi -->
+            <div class="w-full md:w-auto md:ml-6">
+              <button 
+                onclick="markComplete(event, '${item.id}')"
+                class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-5 rounded-lg transition-colors ${isCompleted ? 'opacity-50 cursor-not-allowed' : ''} ${isDocumentation ? 'bg-yellow-600 hover:bg-yellow-700' : ''}"
+                ${isCompleted ? 'disabled' : ''}
+              >
+                ${isCompleted ? 'Selesai' : (isDocumentation ? 'Tandai Selesai (Dok)' : 'Tandai Selesai')}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function markComplete(event, scheduleId) {
+      const submitButton = event.target;
+      submitButton.disabled = true;
+      submitButton.textContent = 'Menyimpan...';
+      
+      const item = patrolScheduleData.find(s => s.id === scheduleId);
+      if (!item) {
+          console.error("Item jadwal tidak ditemukan!");
+          submitButton.disabled = false;
+          submitButton.textContent = 'Error';
+          return;
+      }
+      
+      const record = {
+        id: `monitor-${Date.now()}`,
+        date: new Date().toISOString().split('T')[0],
+        time: item.JamMulai,
+        pit: item.AreaPit,
+        area: item.FokusPatroli,
+        status: 'completed',
+        scheduleId: scheduleId, // ID unik dari jadwal patroli
+        notes: item.PoinPemeriksaanKritis, // Simpan poin kritis sebagai referensi
+        createdAt: new Date().toISOString()
+      };
+      
+      const result = await window.dataSdk.create(record);
+      
+      if (result.isOk) {
+        // Data handler akan mengurus render ulang
+      } else {
+        submitButton.disabled = false;
+        submitButton.textContent = 'Tandai Selesai';
+        // Tampilkan error
+        const errorDiv = document.createElement('div');
+        errorDiv.className = 'text-red-400 text-sm mt-2';
+        errorDiv.textContent = 'Gagal menyimpan. Coba lagi.';
+        submitButton.parentElement.appendChild(errorDiv);
+        setTimeout(() => errorDiv.remove(), 3000);
+      }
+    }
+
+    // =================================================================
+    // MODAL CONTROLS
+    // =================================================================
+    
+    document.getElementById('btnSchedule').addEventListener('click', () => {
+      document.getElementById('scheduleModal').classList.remove('hidden');
+      renderSchedule(); // Panggil render saat modal dibuka
+    });
+
+    document.getElementById('closeSchedule').addEventListener('click', () => {
+      document.getElementById('scheduleModal').classList.add('hidden');
+    });
+
+    document.getElementById('btnGuidelines').addEventListener('click', () => {
+      // Data sudah dimuat secara hardcode, jadi kita bisa langsung render.
+      renderGuidelines();
+      // Tampilkan modal
+      document.getElementById('guidelinesModal').classList.remove('hidden');
+    });
+
+    document.getElementById('closeGuidelines').addEventListener('click', () => {
+      document.getElementById('guidelinesModal').classList.add('hidden');
+    });
+    
+    document.getElementById('searchGuideline').addEventListener('input', renderGuidelines);
+    document.getElementById('filterGuidelineCategory').addEventListener('change', renderGuidelines);
+
+    document.getElementById('btnFindings').addEventListener('click', () => {
+      document.getElementById('findingsModal').classList.remove('hidden');
+      document.getElementById('findingTime').value = new Date().toTimeString().slice(0, 5);
+    });
+
+    document.getElementById('closeFindingsModal').addEventListener('click', () => {
+      document.getElementById('findingsModal').classList.add('hidden');
+      document.getElementById('findingsForm').reset();
+    });
+
+    document.getElementById('findingsForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const submitButton = document.getElementById('submitFinding');
+      submitButton.disabled = true;
+      submitButton.textContent = 'Menyimpan...';
+      
+      const finding = {
+        id: `finding-${Date.now()}`,
+        date: new Date().toISOString().split('T')[0],
+        time: document.getElementById('findingTime').value,
+        pit: document.getElementById('findingPit').value,
+        area: document.getElementById('findingArea').value, // Ini merujuk ke 'Fokus Observasi'
+        status: 'finding',
+        notes: document.getElementById('findingType').value,
+        findings: document.getElementById('findingDescription').value,
+        createdAt: new Date().toISOString()
+      };
+      
+      const result = await window.dataSdk.create(finding);
+      
+      if (result.isOk) {
+        document.getElementById('findingsModal').classList.add('hidden');
+        document.getElementById('findingsForm').reset();
+        
+        const successDiv = document.createElement('div');
+        successDiv.className = 'fixed top-4 right-4 bg-green-600 text-white p-4 rounded-lg shadow-lg z-50';
+        successDiv.textContent = '✓ Temuan berhasil disimpan';
+        document.body.appendChild(successDiv);
+        setTimeout(() => successDiv.remove(), 3000);
+      } else {
+        const errorDiv = document.createElement('div');
+        errorDiv.className = 'bg-red-600 text-white p-3 rounded-lg mt-2 text-center';
+        errorDiv.textContent = 'Gagal menyimpan temuan. Silakan coba lagi.';
+        // Hati-hati menempatkan error, tambahkan di dalam form
+        document.getElementById('findingsForm').appendChild(errorDiv);
+        setTimeout(() => errorDiv.remove(), 3000);
+      }
+      
+      submitButton.disabled = false;
+      submitButton.textContent = 'Simpan Temuan';
+    });
+
+    // =================================================================
+    // SDK Handlers
+    // =================================================================
+    
+    const dataHandler = {
+      onDataChanged(data) {
+        monitoringData = data; // Simpan data terbaru
+        
+        const todayDateString = new Date().toISOString().split('T')[0];
+        const completedTasks = new Set(
+          monitoringData
+            .filter(m => m.date === todayDateString && m.status === 'completed' && m.scheduleId)
+            .map(m => m.scheduleId)
+        );
+        
+        const completed = completedTasks.size;
+        const total = patrolScheduleData.length;
+        
+        document.getElementById('todayStats').textContent = `${completed} / ${total} Selesai`;
+        
+        // Jika modal jadwal sedang terbuka, render ulang
+        if (!document.getElementById('scheduleModal').classList.contains('hidden')) {
+          renderSchedule();
+        }
+      }
+    };
+
+    async function onConfigChange(newConfig) {
+      if (!newConfig) return;
+      document.getElementById('mainTitle').textContent = newConfig.main_title || defaultConfig.main_title;
+      document.getElementById('subtitle').textContent = newConfig.subtitle || defaultConfig.subtitle;
+      
+      document.body.style.background = `linear-gradient(to bottom right, ${newConfig.background_color || defaultConfig.background_color}, #0f172a)`;
+      
+      const buttons = document.querySelectorAll('button');
+      buttons.forEach(btn => {
+        if (btn.classList.contains('bg-orange-600')) {
+          btn.style.backgroundColor = newConfig.primary_action_color || defaultConfig.primary_action_color;
+        }
+      });
+    }
+
+    function mapToCapabilities(config) {
+      return {
+        recolorables: [
+          {
+            get: () => config.background_color || defaultConfig.background_color,
+            set: (value) => {
+              config.background_color = value;
+              window.elementSdk.setConfig({ background_color: value });
+              onConfigChange(config); // Panggil onConfigChange untuk update live
+            }
+          },
+          {
+            get: () => config.primary_action_color || defaultConfig.primary_action_color,
+            set: (value) => {
+              config.primary_action_color = value;
+              window.elementSdk.setConfig({ primary_action_color: value });
+              onConfigChange(config); // Panggil onConfigChange untuk update live
+            }
+          }
+        ],
+        borderables: [],
+        fontEditable: undefined,
+        fontSizeable: undefined
+      };
+    }
+
+    function mapToEditPanelValues(config) {
+      return new Map([
+        ["main_title", config.main_title || defaultConfig.main_title],
+        ["subtitle", config.subtitle || defaultConfig.subtitle]
+      ]);
+    }
+
+    // Initialize SDKs
+    function attemptSdkInitialization() {
+      try {
+        // Check if SDKs are loaded
+        if (window.dataSdk && window.elementSdk) {
+          
+          console.log("SDKs found, attempting to initialize...");
+          
+          (async () => {
+            try {
+              const dataResult = await window.dataSdk.init(dataHandler);
+              if (!dataResult.isOk) {
+                console.error("Failed to initialize data SDK:", dataResult.error);
+              }
+              
+              window.elementSdk.init({
+                defaultConfig,
+                onConfigChange,
+                mapToCapabilities,
+                mapToEditPanelValues
+              });
+              config = window.elementSdk.config;
+              
+              console.log("SDKs initialized successfully.");
+              
+            } catch (e) {
+              console.error("Error during async SDK initialization:", e);
+              // Tampilkan error ke pengguna jika SDK gagal total
+              const errorDiv = document.createElement('div');
+              errorDiv.className = 'fixed top-0 left-0 w-full bg-red-800 text-white p-4 text-center z-50';
+              errorDiv.textContent = `Error Kritis: Gagal memuat SDK. Coba muat ulang. (${e.message})`;
+              document.body.prepend(errorDiv);
+            }
+          })();
+          
+          // Inisialisasi status awal saat DOM dimuat (setelah SDK dipanggil)
+          const total = patrolScheduleData.length;
+          document.getElementById('todayStats').textContent = `0 / ${total} Selesai`;
+
+        } else if (window.dataSdk && !window.elementSdk) {
+            // Fallback for only dataSdk
+            console.warn("Element SDK not found, running in fallback mode.");
+            (async () => {
+                 try {
+                    const dataResult = await window.dataSdk.init(dataHandler);
+                    if (!dataResult.isOk) {
+                        console.error("Failed to initialize data SDK:", dataResult.error);
+                    }
+                 } catch (e) {
+                    console.error("Error during dataSdk-only initialization:", e);
+                 }
+            })();
+            // Inisialisasi status awal
+            const total = patrolScheduleData.length;
+            document.getElementById('todayStats').textContent = `0 / ${total} Selesai`;
+
+        } else {
+          // SDKs not ready, retry
+          console.warn("SDKs not loaded, retrying in 200ms...");
+          setTimeout(attemptSdkInitialization, 200); // Try again
+        }
+      } catch (e) {
+        console.error("Critical error in SDK init attempt:", e);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // Inisialisasi status awal (sebagai fallback)
+      const total = patrolScheduleData.length;
+      document.getElementById('todayStats').textContent = `0 / ${total} Selesai`;
+      
+      // Panggil ini saat DOM dimuat karena data panduan sudah ada
+      populateCategoryFilter();
+
+      // Mulai mencoba inisialisasi SDK
+      attemptSdkInitialization();
+    });
+  </script>
+</body>
+</html>
